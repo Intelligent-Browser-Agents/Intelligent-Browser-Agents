@@ -31,11 +31,13 @@ export const scenarios = [
     url: "parkside.example",
     steps: [
       { message: "I’ll open the volunteer signup form.", address: "/volunteer" },
-      { message: "I’m entering the sample name, Alex Morgan.", field: "name", value: "Alex Morgan" },
-      { message: "I’ll add the sample email address.", field: "email", value: "alex@example.com" },
+      {
+        message: "I’m entering the sample name, Edwin Villaueva.", field: "name", value: "Edwin Villaueva"
+      },
+      { message: "I’ll add the sample email address.", field: "email", value: "Edwin@example.com" },
       { message: "Both fields are filled in. I’ll submit the form.", target: "submit", submitted: true },
     ],
-    result: "The sample form was submitted for Alex Morgan.",
+    result: "The sample form was submitted for Edwin Villaueva.",
   },
   {
     id: "research",
