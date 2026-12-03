@@ -33,3 +33,7 @@ backend/credentials/user_db_config.yaml
 # pychache 
 *.pyc
 
+# configs
+*.yaml
+*.yml
+backend/configs/user_db_config.yaml
