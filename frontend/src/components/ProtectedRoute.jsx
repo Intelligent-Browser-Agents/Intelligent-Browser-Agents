@@ -1,78 +1,35 @@
-import { Navigate, Outlet } from 'react-router-dom';
-import { useState, useEffect } from 'react';
+import { Navigate, Outlet } from "react-router-dom";
+import { useEffect, useState } from "react";
 
-const check_login = async () => {
-    const token = localStorage.getItem('token');
-    const headers = {
-      'Content-Type': 'application/json' // Include the token in the Authorization header
-    };
-
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
-
-    const response = await fetch('/api/users/login/', {
-      method: 'POST',
-      headers: headers,
-      body: JSON.stringify({ username, password }), // Sending raw JSON
-    });
-
-    const data = await response.json();
-    console.log("check_login: response data =", data);
-    if (data.error === '') {
-        return true;
-    } else {
-        return false;
-    }
-}
-
-const ProtectedRoute = () => {
-  const [isAuthenticated, setIsAuthenticated] = useState(null); // null = loading, true/false = loaded
-  const [loading, setLoading] = useState(true);
+export default function ProtectedRoute() {
+  const token = localStorage.getItem("token");
+  const [authenticated, setAuthenticated] = useState(null);
 
   useEffect(() => {
-    const checkAuth = async () => {
-        try {
-            const token = localStorage.getItem('token');
-            const headers = {
-            'Content-Type': 'application/json' // Include the token in the Authorization header
-            };
+    if (!token) return;
+    const controller = new AbortController();
+    async function checkAuth() {
+      try {
+        const response = await fetch("/api/users/login/", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ token }),
+          signal: controller.signal,
+        });
+        const data = await response.json();
+        if (!controller.signal.aborted) setAuthenticated(response.ok && data.error === "");
+      } catch {
+        if (!controller.signal.aborted) setAuthenticated(false);
+      }
+    }
+    checkAuth();
+    return () => controller.abort();
+  }, [token]);
 
-            if (token) {
-            headers['Authorization'] = `Bearer ${token}`;
-            }
-
-            const response = await fetch('/api/users/login/', {
-            method: 'POST',
-            headers: headers,
-            body: JSON.stringify({ token }), // Sending raw JSON
-            });
-
-            const data = await response.json();
-            if (data.error === '') {
-                setIsAuthenticated(true);
-            } else {
-                setIsAuthenticated(false);
-            }
-        }
-        catch (error) {
-            setIsAuthenticated(false);
-        } finally {
-        setLoading(false);
-        }
-    };
-        checkAuth();
-    }, []);
-
-  if (loading) {
-    return <div>Loading...</div>;
-  }
-
-  if (isAuthenticated === false) {
-    return <Navigate to="/" />;
-  }
-
-  return isAuthenticated ? <Outlet /> : <Navigate to="/dashboard" />;
+  if (!token || authenticated === false) return <Navigate to="/login" replace />;
+  if (authenticated === null) return <p className="route-status" role="status">Checking your session…</p>;
+  return <Outlet />;
 }
-
-export default ProtectedRoute;

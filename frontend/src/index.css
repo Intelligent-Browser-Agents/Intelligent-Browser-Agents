@@ -1,26 +1,91 @@
+@import "./styles/tokens.css";
+
 :root {
-  font-family: "Inter", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  font-family: "Segoe UI", "Helvetica Neue", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
+*, *::before, *::after { box-sizing: border-box; }
+html, body, #root { width: 100%; min-height: 100vh; margin: 0; }
+body { background: var(--ui-bg); color: var(--ui-text); }
+button, input, textarea, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+a { color: var(--ui-link); }
+:focus-visible { outline: 2px solid var(--ui-brand); outline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
-html,
-body,
-#root {
+.message { margin: 0 0 .7rem; width: fit-content; max-width: 95%; border-radius: var(--ui-radius); background: var(--ui-muted-surface); line-height: 1.5; padding: .55rem .75rem; overflow-wrap: anywhere; }
+.message p { margin: .45rem 0; }
+.message p:first-child { margin-top: 0; }
+.message p:last-child { margin-bottom: 0; }
+.message pre { max-width: 100%; overflow: auto; }
+.message :is(img, video) { max-width: 100%; }
+.user-message { margin-inline-start: auto; background: var(--ui-accent-surface); }
+
+.ui-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  padding: .48rem .85rem;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  text-decoration: none;
+  font-weight: 600;
+}
+.ui-button:hover:not(:disabled) { background: var(--ui-muted-surface); }
+.ui-button:disabled { opacity: .56; }
+.ui-primary { background: var(--ui-action); border-color: var(--ui-action); color: var(--ui-action-text); }
+.ui-primary:hover:not(:disabled) { background: var(--ui-action-hover); border-color: var(--ui-action-hover); }
+.ui-icon { padding: .45rem; min-width: 40px; }
+.ui-field {
+  min-width: 0;
   width: 100%;
-  min-height: 100vh;
-  margin: 0;
-  padding: 0;
+  padding: .68rem .75rem;
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border-strong);
+  border-radius: var(--ui-radius);
 }
+.ui-field::placeholder { color: var(--ui-muted); }
+.ui-error { color: var(--ui-danger); }
+.route-status { margin: 2rem; }
 
-body {
-  min-width: 320px;
+.site-header { border-bottom: 1px solid var(--ui-border); background: var(--ui-surface); }
+.site-header-inner {
+  max-width: 1320px;
+  margin: auto;
+  padding: .85rem clamp(1rem, 4vw, 3.25rem);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
 }
+.humani-brand { display: inline-flex; align-items: center; gap: .42rem; color: var(--ui-text); font-size: 1.26rem; font-weight: 800; letter-spacing: -.035em; text-decoration: none; flex: none; }
+.humani-brand-accent { color: var(--ui-brand); }
+.humani-brand img { display: block; }
+.site-actions { display: flex; align-items: center; gap: clamp(.65rem, 2vw, 1.45rem); }
+.site-actions > a:not(.ui-button) { color: var(--ui-text); font-weight: 600; text-decoration: none; }
+.site-actions > a:not(.ui-button):hover { color: var(--ui-link); text-decoration: underline; }
+.auth-card {
+  width: min(calc(100% - 2rem), 440px);
+  margin: clamp(2rem, 9vh, 6rem) auto;
+  padding: clamp(1.25rem, 5vw, 2rem);
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  background: var(--ui-surface);
+}
+.auth-card h1 { margin: 0; letter-spacing: -.04em; line-height: 1.1; }
+.auth-card > p, .auth-footer { color: var(--ui-muted); }
+.auth-card form { display: grid; gap: .9rem; margin-top: 1.65rem; }
+.auth-card form p { margin: 0; }
+.auth-field { display: grid; gap: .35rem; font-weight: 600; min-width: 0; }
+.auth-field-row { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.auth-recovery { font-size: .9rem; justify-self: end; }
+.auth-footer { margin-top: 1.3rem; font-size: .9rem; }

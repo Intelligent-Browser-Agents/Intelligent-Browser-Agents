@@ -1,0 +1,28 @@
+/* The brand blue matches the HUMANi favicon and logo mark. */
+:root {
+  color-scheme: light;
+  --ui-brand: #4285f4;
+  --ui-navy: #0f172a;
+  --ui-gray: #e5e7eb;
+  --ui-white: #ffffff;
+  --ui-radius: 7px;
+  --ui-action: #3071df;
+  --ui-action-hover: #2d6cd9;
+  --ui-action-text: var(--ui-white);
+  --ui-bg: light-dark(#f6f8fc, var(--ui-navy));
+  --ui-surface: light-dark(var(--ui-white), #151f33);
+  --ui-muted-surface: light-dark(#eef2f8, #202c43);
+  --ui-text: light-dark(var(--ui-navy), #f2f5fb);
+  --ui-muted: light-dark(#4c5a70, #b0bdd2);
+  --ui-border: light-dark(var(--ui-gray), #2d3a51);
+  --ui-border-strong: light-dark(#a3afc3, #657592);
+  --ui-link: light-dark(#2a69cc, #8cb8ff);
+  --ui-accent-surface: light-dark(#eaf2ff, #1c3154);
+  --ui-success: light-dark(#166534, #93e4a9);
+  --ui-danger: light-dark(#a62824, #ffaaa5);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) { color-scheme: dark; }
+}
+:root[data-theme="dark"] { color-scheme: dark; }

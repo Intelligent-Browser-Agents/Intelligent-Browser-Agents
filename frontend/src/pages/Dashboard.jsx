@@ -1,235 +1,16 @@
-import React, { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import ReactMarkdown from "react-markdown";
+import WorkspaceSidebar from "../components/workspace/WorkspaceSidebar";
+import WorkspacePanels from "../components/workspace/WorkspacePanels";
+import ConversationPanel from "../components/workspace/ConversationPanel";
+import LiveBrowserPanel from "../components/workspace/LiveBrowserPanel";
+import TechnicalLogs from "../components/workspace/TechnicalLogs";
+import WorkspaceDialog from "../components/workspace/WorkspaceDialog";
+import UserCredentials from "../components/workspace/UserCredentials";
+import { ThemeToggle } from "../components/Theme";
+import { buildWebSocketUrl, chatIdToStableInt, createTextMessage } from "../components/workspace/runLaunch";
 import userNotificationSound from "../../assets/audio/user-notification.mp3";
-import agentLogIcon from "../../assets/icons/agent.png";
-import executionAgentIcon from "../../assets/icons/agents/execution.png";
-import fallbackAgentIcon from "../../assets/icons/agents/fallback.png";
-import interactionAgentIcon from "../../assets/icons/agents/interaction.png";
-import stdoutLogIcon from "../../assets/icons/log.png";
-import orchestrationAgentIcon from "../../assets/icons/agents/orchestration.png";
-import statusLogIcon from "../../assets/icons/status.png";
-import userLogIcon from "../../assets/icons/agents/user.png";
-import verificationAgentIcon from "../../assets/icons/agents/verification.png";
 import "./Dashboard.css";
-
-// === COMPONENTS ===
-function UserCredentials({ 
-  fullName, setFullName,
-  address, setAddress,
-  phoneNumber, setPhoneNumber,
-  email, setEmail,
-  serviceCredentials,
-  serviceForm,
-  serviceView,
-  onOpenService,
-  onCreateService,
-  onServiceFormChange,
-  onSaveService,
-  onDeleteService,
-  onBackToServices,
-  paymentMethods,
-  paymentView,
-  paymentForm,
-  onCreatePayment,
-  onOpenPayment,
-  onPaymentFormChange,
-  onSavePayment,
-  onDeletePayment,
-  onBackToPayments,
-  experienceEntries,
-  experienceView,
-  experienceForm,
-  onCreateExperience,
-  onOpenExperience,
-  onExperienceFormChange,
-  onSaveExperience,
-  onDeleteExperience,
-  onBackToExperience,
-}) {
-  const [activeCredentialsTab, setActiveCredentialsTab] = useState("services");
-  const isDetailView = serviceView.mode === "edit" || serviceView.mode === "create";
-  const isCreateMode = serviceView.mode === "create";
-  const isPaymentDetailView = paymentView.mode === "edit" || paymentView.mode === "create";
-  const isPaymentCreateMode = paymentView.mode === "create";
-  const isExperienceDetailView = experienceView.mode === "edit" || experienceView.mode === "create";
-  const isExperienceCreateMode = experienceView.mode === "create";
-  const showingServices = activeCredentialsTab === "services";
-  const showingPayments = activeCredentialsTab === "payments";
-  const safeServiceCredentials = Array.isArray(serviceCredentials) ? serviceCredentials : [];
-  const safePaymentMethods = Array.isArray(paymentMethods) ? paymentMethods : [];
-  const safeExperienceEntries = Array.isArray(experienceEntries) ? experienceEntries : [];
-
-  return (
-    <div className="user-creds-container">
-      <div className="general-creds-container">
-        <h3>General User Data</h3>
-        <div className="creds-field">
-          <label htmlFor="fullName">Name</label>
-        <input
-            id="fullName"
-            type="text"
-            placeholder="John Doe"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          />
-        </div>
-
-        <div className="creds-field">
-          <label htmlFor="address">Address</label>
-        <input 
-            id="address"
-            type="text"
-            placeholder="123 Main St, Orlando, FL 32816"
-          value={address}
-          onChange={(e) => setAddress(e.target.value)}
-          />
-        </div>
-
-        <div className="creds-field">
-          <label htmlFor="phoneNumber">Phone Number</label>
-        <input 
-            id="phoneNumber"
-            type="tel"
-            placeholder="(407) 555-0123"
-            value={phoneNumber}
-            onChange={(e) => setPhoneNumber(e.target.value)}
-          />
-        </div>
-
-        <div className="creds-field">
-          <label htmlFor="email">Email</label>
-        <input 
-            id="email"
-            type="email"
-            placeholder="name@example.com"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          />
-        </div>
-
-      </div>
-
-      <div className="services-container">
-        <div className="credentials-tabs">
-          <button type="button" className={`credentials-tab ${showingServices ? "active" : ""}`} onClick={() => setActiveCredentialsTab("services")}>Services</button>
-          <button type="button" className={`credentials-tab ${showingPayments ? "active" : ""}`} onClick={() => setActiveCredentialsTab("payments")}>Payment Info</button>
-          <button type="button" className={`credentials-tab ${activeCredentialsTab === "experience" ? "active" : ""}`} onClick={() => setActiveCredentialsTab("experience")}>Experience</button>
-        </div>
-        <div className="credentials-tab-body">
-          {showingServices ? (
-            !isDetailView ? (
-              <div className="services-grid cards-scroll">
-                {safeServiceCredentials.length === 0 ? (
-                  <p className="services-empty-state">No credentials saved yet.</p>
-                ) : (
-                  safeServiceCredentials.map((service) => (
-                    <button type="button" key={service.id} className="service-card" onClick={() => onOpenService(service.id)}>
-                      <span className="service-card-name">{service.serviceName || "Unnamed Service"}</span>
-                      <span className="service-card-username">@{service.username || "no-username"}</span>
-                    </button>
-                  ))
-                )}
-              </div>
-            ) : (
-              <div className="cards-scroll">
-                <div className="service-detail-header">
-                  <h3>{isCreateMode ? "Create Service Credential" : "Edit Service Credential"}</h3>
-                  <button type="button" className="setting-btn back-services-btn" onClick={onBackToServices}>Back</button>
-                </div>
-                <div className="creds-field"><label htmlFor="serviceName">Service Name</label><input id="serviceName" type="text" value={serviceForm.serviceName} onChange={(e) => onServiceFormChange("serviceName", e.target.value)} placeholder="Google, Facebook, Github..." /></div>
-                <div className="creds-field"><label htmlFor="serviceEmail">Email</label><input id="serviceEmail" type="email" value={serviceForm.email} onChange={(e) => onServiceFormChange("email", e.target.value)} placeholder="name@example.com" /></div>
-                <div className="creds-field"><label htmlFor="serviceUsername">Username</label><input id="serviceUsername" type="text" value={serviceForm.username} onChange={(e) => onServiceFormChange("username", e.target.value)} placeholder="username" /></div>
-                <div className="creds-field"><label htmlFor="servicePassword">Password</label><input id="servicePassword" type="password" value={serviceForm.password} onChange={(e) => onServiceFormChange("password", e.target.value)} placeholder="password" /></div>
-                <div className="creds-field"><label htmlFor="serviceNotes">Notes</label><input id="serviceNotes" type="text" value={serviceForm.notes} onChange={(e) => onServiceFormChange("notes", e.target.value)} placeholder="Security question hints, recovery notes..." /></div>
-                <div className="service-detail-actions">
-                  <button className="setting-btn" onClick={onSaveService}>{isCreateMode ? "Create Credential" : "Save Changes"}</button>
-                  {!isCreateMode && (<button className="setting-btn delete-service-btn" onClick={onDeleteService}>Delete</button>)}
-                </div>
-              </div>
-            )
-          ) : showingPayments ? (
-            !isPaymentDetailView ? (
-            <div className="services-grid cards-scroll">
-                {safePaymentMethods.length === 0 ? (
-                  <p className="services-empty-state">No payment methods saved yet.</p>
-                ) : (
-                  safePaymentMethods.map((payment) => (
-                    <button type="button" key={payment.id} className="service-card" onClick={() => onOpenPayment(payment.id)}>
-                      <span className="service-card-name">{payment.cardNickname || "Card"}</span>
-                      <span className="service-card-username">{payment.cardholderName || "No cardholder name"}</span>
-                    <span className="service-card-username">{payment.maskedCardNumber || "No number"}</span>
-                  </button>
-                ))
-              )}
-            </div>
-          ) : (
-            <div className="cards-scroll">
-              <div className="service-detail-header">
-                <h3>{isPaymentCreateMode ? "Add Payment Method" : "Edit Payment Method"}</h3>
-                <button type="button" className="setting-btn back-services-btn" onClick={onBackToPayments}>Back</button>
-              </div>
-              <div className="creds-field"><label htmlFor="cardNickname">Card Name</label><input id="cardNickname" type="text" placeholder="Personal Visa" value={paymentForm.cardNickname} onChange={(e) => onPaymentFormChange("cardNickname", e.target.value)} /></div>
-              <div className="creds-field"><label htmlFor="cardholderName">Cardholder Name</label><input id="cardholderName" type="text" placeholder="John Doe" value={paymentForm.cardholderName} onChange={(e) => onPaymentFormChange("cardholderName", e.target.value)} /></div>
-              <div className="creds-field"><label htmlFor="cardNumber">Card Number</label><input id="cardNumber" type="text" inputMode="numeric" placeholder="4111111111111111" value={paymentForm.cardNumber} onChange={(e) => onPaymentFormChange("cardNumber", e.target.value)} /></div>
-              <div className="creds-field"><label htmlFor="expiryMonth">Expiry Month</label><input id="expiryMonth" type="text" inputMode="numeric" placeholder="MM" value={paymentForm.expiryMonth} onChange={(e) => onPaymentFormChange("expiryMonth", e.target.value)} /></div>
-              <div className="creds-field"><label htmlFor="expiryYear">Expiry Year</label><input id="expiryYear" type="text" inputMode="numeric" placeholder="YYYY" value={paymentForm.expiryYear} onChange={(e) => onPaymentFormChange("expiryYear", e.target.value)} /></div>
-              <div className="creds-field"><label htmlFor="cvv">CVV</label><input id="cvv" type="password" inputMode="numeric" placeholder="123" value={paymentForm.cvv} onChange={(e) => onPaymentFormChange("cvv", e.target.value)} /></div>
-              <div className="creds-field"><label htmlFor="billingZip">Billing ZIP</label><input id="billingZip" type="text" placeholder="32816" value={paymentForm.billingZip} onChange={(e) => onPaymentFormChange("billingZip", e.target.value)} /></div>
-              <div className="service-detail-actions">
-                <button className="setting-btn" onClick={onSavePayment}>{isPaymentCreateMode ? "Add Card" : "Save Card"}</button>
-                {!isPaymentCreateMode && (<button className="setting-btn delete-service-btn" onClick={onDeletePayment}>Delete</button>)}
-                </div>
-              </div>
-            )
-          ) : !isExperienceDetailView ? (
-            <div className="services-grid cards-scroll">
-              {safeExperienceEntries.length === 0 ? (
-                <p className="services-empty-state">No experience entries saved yet.</p>
-              ) : (
-                safeExperienceEntries.map((entry) => (
-                  <button type="button" key={entry.id} className="service-card" onClick={() => onOpenExperience(entry.id)}>
-                    <span className="service-card-name">{entry.title || "Untitled Experience"}</span>
-                    <span className="service-card-username">{entry.organization || "No organization"}</span>
-                    <span className="service-card-username">{entry.entryType === "education" ? "Education" : "Work"}</span>
-                  </button>
-                ))
-              )}
-            </div>
-          ) : (
-            <div className="cards-scroll">
-              <div className="service-detail-header">
-                <h3>{isExperienceCreateMode ? "Add Experience Entry" : "Edit Experience Entry"}</h3>
-                <button type="button" className="setting-btn back-services-btn" onClick={onBackToExperience}>Back</button>
-              </div>
-              <div className="creds-field"><label htmlFor="experienceType">Entry Type</label><select id="experienceType" value={experienceForm.entryType} onChange={(e) => onExperienceFormChange("entryType", e.target.value)}><option value="work">Work</option><option value="education">Education</option></select></div>
-              <div className="creds-field"><label htmlFor="experienceTitle">{experienceForm.entryType === "education" ? "Degree / Program" : "Job Title"}</label><input id="experienceTitle" type="text" placeholder={experienceForm.entryType === "education" ? "B.S. Computer Science" : "Software Engineer"} value={experienceForm.title} onChange={(e) => onExperienceFormChange("title", e.target.value)} /></div>
-              <div className="creds-field"><label htmlFor="experienceOrg">{experienceForm.entryType === "education" ? "School / Institution" : "Company"}</label><input id="experienceOrg" type="text" placeholder={experienceForm.entryType === "education" ? "University of Central Florida" : "Google"} value={experienceForm.organization} onChange={(e) => onExperienceFormChange("organization", e.target.value)} /></div>
-              <div className="creds-field"><label htmlFor="experienceLocation">Location</label><input id="experienceLocation" type="text" placeholder="Orlando, FL" value={experienceForm.location} onChange={(e) => onExperienceFormChange("location", e.target.value)} /></div>
-              <div className="creds-field"><label htmlFor="experienceStartDate">Start Date</label><input id="experienceStartDate" type="month" value={experienceForm.startDate} onChange={(e) => onExperienceFormChange("startDate", e.target.value)} /></div>
-              <div className="creds-field"><label htmlFor="experienceEndDate">End Date</label><input id="experienceEndDate" type="month" value={experienceForm.endDate} disabled={experienceForm.isCurrent} onChange={(e) => onExperienceFormChange("endDate", e.target.value)} /></div>
-              <div className="creds-field creds-checkbox-row"><label htmlFor="experienceCurrent">Current</label><input id="experienceCurrent" type="checkbox" checked={experienceForm.isCurrent} onChange={(e) => onExperienceFormChange("isCurrent", e.target.checked)} /></div>
-              <div className="creds-field"><label htmlFor="experienceDescription">Description</label><textarea id="experienceDescription" className="creds-textarea" placeholder="Responsibilities, achievements, or relevant coursework..." value={experienceForm.description} onChange={(e) => onExperienceFormChange("description", e.target.value)} /></div>
-              <div className="service-detail-actions">
-                <button className="setting-btn" onClick={onSaveExperience}>{isExperienceCreateMode ? "Add Experience" : "Save Experience"}</button>
-                {!isExperienceCreateMode && (<button className="setting-btn delete-service-btn" onClick={onDeleteExperience}>Delete</button>)}
-              </div>
-            </div>
-          )}
-        </div>
-        {showingServices && !isDetailView && (
-          <button className="setting-btn credentials-add-btn" onClick={onCreateService}>Add New Credentials</button>
-        )}
-        {showingPayments && !isPaymentDetailView && (
-          <button className="setting-btn credentials-add-btn" onClick={onCreatePayment}>Add Payment Method</button>
-        )}
-        {activeCredentialsTab === "experience" && !isExperienceDetailView && (
-          <button className="setting-btn credentials-add-btn" onClick={onCreateExperience}>Add Experience Entry</button>
-        )}
-      </div>
-    </div>
-  );
-}
 
 export default function Dashboard() {
   const defaultServiceForm = {
@@ -262,13 +43,13 @@ export default function Dashboard() {
     description: "",
   };
   
-  // ⬅ Stores the settings text
-  const [conversations, setConversations] = useState([ { id: crypto.randomUUID(), title: "Browse 1", messages: [] }]);
+  const [conversations, setConversations] = useState(() => [
+    { id: crypto.randomUUID(), title: "", messages: [] },
+  ]);
   const [agentPrompt, setAgentPrompt] = useState(localStorage.getItem("agentPrompt") || "");
   const [activeChatId, setActiveChatId] = useState(conversations[0].id);
   const [showUserCredentials, setShowUserCredentials] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [firstname, setFirstname] = useState("");
   const [fullName, setFullName] = useState(localStorage.getItem("fullName") || "");
 
@@ -280,11 +61,12 @@ export default function Dashboard() {
   // verify user values
   const [password, setPassword] = useState("");
   const [didUserVerifyIdentity, setDidUserVerifyIdentity] = useState(false);
+  const [verificationError, setVerificationError] = useState("");
+  const [verifying, setVerifying] = useState(false);
+  const verificationRef = useRef(null);
 
   const activeChat = conversations.find((c) => c.id === activeChatId) || conversations[0];
-  const chatListRef = useRef(null);
-  const bottomRef = useRef(null);
-  const thoughtsStreamRef = useRef(null);
+  const inputRef = useRef(null);
   const navigate = useNavigate();
   const activeChatIdRef = useRef(activeChatId);
 
@@ -296,13 +78,10 @@ export default function Dashboard() {
   const browserImgRef = useRef(null);
   const notificationAudioRef = useRef(null);
 
-  const [isAgentRunning, setIsAgentRunning] = useState(false);
-  const isAgentRunningRef = useRef(false);
+  const [activeRun, setActiveRun] = useState(null);
+  const runRef = useRef(null);
   const chatSocketRef = useRef(null);
   const [agentSessionsByChat, setAgentSessionsByChat] = useState({});
-  const [currentRunSessionId, setCurrentRunSessionId] = useState(null);
-  const currentRunSessionIdRef = useRef(null);
-
   const [userCredentialsList, setUserCredentialsList] = useState(() => {
     const raw = localStorage.getItem("userCredentialsList");
     if (!raw) return [];
@@ -341,47 +120,6 @@ export default function Dashboard() {
   const [experienceForm, setExperienceForm] = useState(defaultExperienceForm);
 
 
-  const buildWebSocketUrl = (path, queryParams = {}) => {
-    const protocol = window.location.protocol === "https:" ? "wss" : "ws";
-    const baseUrl = `${protocol}://${window.location.host}`;
-    const url = new URL(path, baseUrl);
-
-    Object.entries(queryParams).forEach(([key, value]) => {
-      if (value !== undefined && value !== null) {
-        url.searchParams.set(key, String(value));
-      }
-    });
-
-    return url.toString();
-  };
-
-  const chatIdToStableInt = (chatId) => {
-    // Deterministic 31-bit positive hash so UUID chat IDs map to a stable integer.
-    let hash = 0;
-    for (let i = 0; i < chatId.length; i += 1) {
-      hash = (hash * 31 + chatId.charCodeAt(i)) | 0;
-    }
-
-    return (Math.abs(hash) % 2147483646) + 1;
-  };
-
-  
-  useEffect(() => {
-    activeChatIdRef.current = activeChatId;
-  }, [activeChatId]);
-
-  useEffect(() => {
-    isAgentRunningRef.current = isAgentRunning;
-  }, [isAgentRunning]);
-
-  useEffect(() => {
-    currentRunSessionIdRef.current = currentRunSessionId;
-  }, [currentRunSessionId]);
-
-  useEffect(() => {
-    isHITLRef.current = isHITL;
-  }, [isHITL]);
-
   useEffect(() => {
     const audio = new Audio(userNotificationSound);
     audio.preload = "auto";
@@ -392,14 +130,6 @@ export default function Dashboard() {
       notificationAudioRef.current = null;
     };
   }, []);
-
-  const createTextMessage = (text, isUser, channel = "main") => ({
-    id: crypto.randomUUID(),
-    type: "text",
-    text,
-    isUser,
-    channel,
-  });
 
   const sanitizeAgentLogLine = (line) => {
     const raw = String(line ?? "").trim();
@@ -417,7 +147,7 @@ export default function Dashboard() {
     return `${source} ${content}`;
   };
 
-  const appendMessageToChat = (chatId, text, isUser, channel = "main") => {
+  const appendMessageToChat = useCallback((chatId, text, isUser, channel = "main") => {
     setConversations((prev) =>
       prev.map((chat) =>
         chat.id === chatId
@@ -429,7 +159,7 @@ export default function Dashboard() {
           : chat
       )
     );
-  };
+  }, []);
 
   const buildAgentCredentialsPayload = () => ({
     fullName: fullName || "",
@@ -441,24 +171,36 @@ export default function Dashboard() {
     userExperienceEntries: Array.isArray(experienceEntries) ? experienceEntries : [],
   });
 
-  const startAgentSession = (chatId, prompt, userCredentials) => {
-    const sessionId = crypto.randomUUID();
+  const updateSession = (chatId, sessionId, update) => {
     setAgentSessionsByChat((prev) => ({
       ...prev,
-      [chatId]: [
-        ...(prev[chatId] || []),
-        {
-          id: sessionId,
-          prompt,
-          logs: [],
-          chatMessages: [],
-          status: "running",
-          userCredentials,
-        },
-      ],
+      [chatId]: (prev[chatId] || []).map((session) => session.id === sessionId ? update(session) : session),
     }));
-    return sessionId;
   };
+
+  const startAgentSession = (chatId, id, prompt) => {
+    setAgentSessionsByChat((prev) => ({
+      ...prev,
+      [chatId]: [...(prev[chatId] || []), {
+        id, prompt, logs: [], chatMessages: [], status: "running", progress: ["Preparing the run"],
+      }],
+    }));
+    setConversations((prev) => prev.map((chat) =>
+      chat.id === chatId && !chat.title ? { ...chat, title: prompt.slice(0, 64) } : chat
+    ));
+  };
+
+  const setRunPhase = (run, phase, milestone) => {
+    if (runRef.current !== run) return;
+    run.phase = phase;
+    setActiveRun({ ...run });
+    updateSession(run.chatId, run.id, (session) => ({
+      ...session,
+      notice: "",
+      progress: session.progress.at(-1) === milestone ? session.progress : [...session.progress, milestone],
+    }));
+  };
+
 
   const appendAgentLogLine = (chatId, sessionId, line) => {
     const sanitizedLine = sanitizeAgentLogLine(line);
@@ -476,99 +218,7 @@ export default function Dashboard() {
     }));
   };
 
-  const getAgentLogPresentation = (line) => {
-    const prefixes = {
-      AGENT: { key: "agent", icon: agentLogIcon, alt: "Agent" },
-      STATUS: { key: "status", icon: statusLogIcon, alt: "Status" },
-      STDOUT: { key: "stdout", icon: stdoutLogIcon, alt: "Stdout" },
-    };
-    const iconGroups = [
-      { pattern: /^User Request:/i, key: "user", icon: userLogIcon, alt: "User" },
-      { pattern: /\[NODE\]:\s*ORCHESTRATOR\b|\[Decision\]/i, key: "orchestration", icon: orchestrationAgentIcon, alt: "Orchestration" },
-      { pattern: /\[NODE\]:\s*EXECUTION\b|\[executor\b|\[Executor\b/i, key: "execution", icon: executionAgentIcon, alt: "Execution" },
-      { pattern: /\[NODE\]:\s*VERIFICATION\b|\[Verifier\]/i, key: "verification", icon: verificationAgentIcon, alt: "Verification" },
-      { pattern: /\[NODE\]:\s*FALLBACK\b|\[Fallback\]/i, key: "fallback", icon: fallbackAgentIcon, alt: "Fallback" },
-      { pattern: /\[NODE\]:\s*INTERACTION\b|\[Interaction\]/i, key: "interaction", icon: interactionAgentIcon, alt: "Interaction" },
-    ];
-
-    const rawLine = String(line ?? "");
-    const match = rawLine.match(/^(AGENT|STATUS|STDOUT):\s*(.*)$/);
-    if (!match) {
-      return {
-        groupKey: null,
-        content: rawLine,
-        icon: null,
-        alt: null,
-      };
-    }
-
-    const [, source, content] = match;
-    const matchedGroup = iconGroups.find(({ pattern }) => pattern.test(content));
-    const presentation = matchedGroup ?? prefixes[source];
-
-    return {
-      groupKey: presentation.key,
-      content,
-      icon: presentation.icon,
-      alt: presentation.alt,
-    };
-  };
-
-  const trimRepeatedGroupLabel = (groupKey, content, itemIndex) => {
-    if (itemIndex === 0) {
-      return content;
-    }
-
-    const labelPatterns = {
-      orchestration: [/^\[NODE\]:\s*ORCHESTRATOR\s*/i, /^\[Decision\]\s*/i],
-      execution: [/^\[NODE\]:\s*EXECUTION\s*/i, /^\[executor\]\s*/i, /^\[Executor\]\s*/],
-      verification: [/^\[NODE\]:\s*VERIFICATION\s*/i, /^\[Verifier\]\s*/i],
-      fallback: [/^\[NODE\]:\s*FALLBACK\s*/i, /^\[Fallback\]\s*/i],
-      interaction: [/^\[NODE\]:\s*INTERACTION\s*/i, /^\[Interaction\]\s*/i],
-    };
-
-    const patterns = labelPatterns[groupKey];
-    if (!patterns) {
-      return content;
-    }
-
-    const trimmed = patterns.reduce((value, pattern) => value.replace(pattern, ""), content).trim();
-    return trimmed || content;
-  };
-
-  const groupAgentLogs = (logs) => logs.reduce((groups, line, lineIndex) => {
-    const presentation = getAgentLogPresentation(line);
-    const previousGroup = groups[groups.length - 1];
-
-    if (presentation.groupKey && previousGroup?.groupKey === presentation.groupKey) {
-      previousGroup.items.push(
-        trimRepeatedGroupLabel(
-          presentation.groupKey,
-          presentation.content,
-          previousGroup.items.length
-        )
-      );
-      previousGroup.endLineIndex = lineIndex;
-      return groups;
-    }
-
-    groups.push({
-      groupKey: presentation.groupKey,
-      icon: presentation.icon,
-      alt: presentation.alt,
-      items: [
-        presentation.groupKey
-          ? trimRepeatedGroupLabel(presentation.groupKey, presentation.content, 0)
-          : presentation.content
-      ],
-      startLineIndex: lineIndex,
-      endLineIndex: lineIndex,
-    });
-
-    return groups;
-  }, []);
-
-  const appendSessionChatMessage = (chatId, sessionId, text, isUser) => {
+  const appendSessionChatMessage = useCallback((chatId, sessionId, text, isUser) => {
     setAgentSessionsByChat((prev) => ({
       ...prev,
       [chatId]: (prev[chatId] || []).map((session) =>
@@ -580,18 +230,7 @@ export default function Dashboard() {
           : session
       ),
     }));
-  };
-
-  const markSessionFinished = (chatId, sessionId) => {
-    setAgentSessionsByChat((prev) => ({
-      ...prev,
-      [chatId]: (prev[chatId] || []).map((session) =>
-        session.id === sessionId
-          ? { ...session, status: "finished" }
-          : session
-      ),
-    }));
-  };
+  }, []);
 
   const playUserNotification = () => {
     const audio = notificationAudioRef.current;
@@ -702,88 +341,55 @@ export default function Dashboard() {
     }
   };
 
-  {/*}
-  const handleSend = async() => {
-    if (!input.trim()) return;
-
-    // handle user chat
-    setConversations((prev) =>
-      prev.map((chat) =>
-        chat.id === activeChatId
-          ? {
-              ...chat,
-              messages: [...chat.messages, { text: input, isUser: true }],
-              title:
-                chat.messages.length === 0
-                  ? input.slice(0, 20) || "New Chat"
-                  : chat.title,
-            }
-          : chat
-      )
-    );
-    setInput("");
-
-    // send input to server to start app.py using this prompt
-    var response = await axios.post("/api/start_agent", {
-      user_input: input
-    });
-
-    //! TEST
-    console.log(response);
-
-    // make a agent chat bubble with output  
-    setConversations((prev) =>
-      prev.map((chat) =>
-        chat.id === activeChatId ? {
-            ...chat,
-            messages: [...chat.messages, { text: response.data?.STDOUT, isUser: false }],
-            title:
-              chat.messages.length === 0
-                ? response.data?.STDOUT.slice(0, 20) || "New Chat"
-                : chat.title,
-        }: chat
-      )
-    );
+  const closeRun = (run, label, interrupted = false) => {
+    if (runRef.current !== run) return;
+    runRef.current = null;
+    socketRef.current = null;
+    setLiveFrame(null);
+    setHitlState(false);
+    updateSession(run.chatId, run.id, (session) => ({
+      ...session,
+      status: interrupted ? "interrupted" : "ended",
+      notice: label,
+      progress: [...session.progress, label],
+    }));
+    setActiveRun(null);
   };
-  */}
+
+  const handleStop = () => {
+    const run = runRef.current;
+    const socket = socketRef.current;
+    if (!run || run.phase === "stopping" || socket?.readyState !== WebSocket.OPEN) return;
+    socket.send(JSON.stringify({ type: "abort_run", content: "stop" }));
+    setRunPhase(run, "stopping", "Stop requested");
+  };
+
   const handleSend = async () => {
     if (!input.trim()) return;
+    const prompt = input.trim();
+    const active = runRef.current;
 
-    const currentInput = input;
-    setInput("");
-    const selectedChatId = activeChatIdRef.current;
-
-    // 1. While agent is running, send reply through the stream WebSocket (HITL)
-    if (isAgentRunning) {
-      const runningSessionId = currentRunSessionIdRef.current;
-      if (runningSessionId) {
-        appendSessionChatMessage(selectedChatId, runningSessionId, currentInput, true);
-      }
-      const streamSocket = socketRef.current;
-      if (streamSocket && streamSocket.readyState === WebSocket.OPEN) {
-        streamSocket.send(
-          JSON.stringify({ type: "user_hitl_reply", content: currentInput })
-        );
+    if (active) {
+      if (active.chatId !== activeChatIdRef.current || !["running", "waiting"].includes(active.phase)) return;
+      const socket = socketRef.current;
+      if (socket?.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ type: "user_hitl_reply", content: prompt }));
       } else {
-        sendThroughChatSocket(currentInput);
+        sendThroughChatSocket(prompt);
       }
+      appendSessionChatMessage(active.chatId, active.id, prompt, true);
+      setInput("");
       return;
     }
 
-    // Agent is NOT running: close any existing ghost stream connection first
-    if (socketRef.current) {
-      console.log("Closing existing socket...");
-      socketRef.current.close();
-    }
-
-    // Build fresh credentials at send time so the run always uses latest values.
-    const userCredentials = buildAgentCredentialsPayload();
-
-    // 2. Agent is not running: start a new run session
-    const sessionId = startAgentSession(selectedChatId, currentInput, userCredentials);
-
-    // 3. Start a read-only live video run
-    if (socketRef.current) socketRef.current.close();
+    const chatId = activeChatIdRef.current;
+    const id = crypto.randomUUID();
+    const run = { id, chatId, phase: "starting", controller: new AbortController(), ended: false, stopAcknowledged: false };
+    runRef.current = run;
+    setActiveRun(run);
+    setInput("");
+    const credentials = buildAgentCredentialsPayload();
+    startAgentSession(chatId, id, prompt);
 
     try {
       const token = localStorage.getItem("token") || "";
@@ -793,135 +399,129 @@ export default function Dashboard() {
           "Content-Type": "application/json",
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
-        body: JSON.stringify({
-          session_id: sessionId,
-          credentials: userCredentials,
-        }),
+        body: JSON.stringify({ session_id: id, credentials }),
+        signal: run.controller.signal,
       });
-    } catch (err) {
-      console.error("Failed to store credentials for session:", err);
+    } catch (error) {
+      if (!run.controller.signal.aborted) console.error("Couldn’t store credentials for this run:", error);
+    }
+    if (runRef.current !== run) return;
+
+    let socket;
+    try {
+      socket = new WebSocket(buildWebSocketUrl(`/ws/stream/${chatIdToStableInt(chatId)}`, { prompt, session_id: id }));
+    } catch {
+      closeRun(run, "Couldn’t connect", true);
+      return;
+    }
+    socketRef.current = socket;
+
+    function waitForInput() {
+      if (run.phase === "stopping") return;
+      if (!isHITLRef.current) playUserNotification();
+      setHitlState(true);
+      setRunPhase(run, "waiting", "Waiting for your input");
     }
 
+    socket.onopen = () => setRunPhase(run, "running", "Run connected");
+    socket.onmessage = (event) => {
+      if (runRef.current !== run) return;
+      let message;
+      try {
+        message = JSON.parse(event.data);
+      } catch {
+        return;
+      }
 
-/*
-
-    
-    const wsVideoUrl = `ws://localhost:8000/ws/stream/${selectedChatId}?prompt=${encodedPrompt}&session_id=${encodedSessionId}`;
-*/
-    // const token = localStorage.getItem('token');
-    // const response = await fetch('/api/users/', {
-    //   method: 'GET',
-    //   headers: {
-    //     'Content-Type': 'application/json',
-    //     'Authorization': `Bearer ${token}`,
-    //   }
-    // });
-
-    // const data = response.data;
-    // setFirstname(data.firstname);
-
-    const encodedPrompt = encodeURIComponent(currentInput);
-    const encodedSessionId = encodeURIComponent(sessionId);
-    
-    const wsVideoUrl = buildWebSocketUrl(`/ws/stream/${chatIdToStableInt(selectedChatId)}?prompt=${encodedPrompt}&session_id=${encodedSessionId}`, {
-      prompt: currentInput,
-    });
-    socketRef.current = new WebSocket(wsVideoUrl);
-    
-    setIsAgentRunning(true);
-    setCurrentRunSessionId(sessionId);
-
-    socketRef.current.onmessage = (event) => {
-      const msg = JSON.parse(event.data);
-      
-      if (msg.type === "FRAME") {
-        setLiveFrame(`data:image/jpeg;base64,${msg.data}`);
-      } else if (msg.type === "STATUS") {
-        appendAgentLogLine(selectedChatId, sessionId, `STATUS: ${msg.content}`);
-        if (msg.content === "Agent finished task." && socketRef.current?.readyState === WebSocket.OPEN) {
-          socketRef.current.close();
-        }
-      } else if (msg.type === "LOG") {
-        appendAgentLogLine(selectedChatId, sessionId, `${msg.source}: ${msg.content}`);
-        if (msg.content && msg.content.includes("[NODE]: __INTERRUPT__")) {
-          if (!isHITLRef.current) {
-            playUserNotification();
+      switch (message?.type) {
+        case "FRAME":
+          if (!run.receivedFrame) {
+            run.receivedFrame = true;
+            updateSession(chatId, id, (session) => (
+              session.notice === "Warming up browser..." ? { ...session, notice: "" } : session
+            ));
           }
-          setHitlState(true);
-        }
-        if (msg.content && msg.source === "STDOUT" && msg.content.includes("[NODE]: ORCHESTRATOR")) {
+          setLiveFrame(`data:image/jpeg;base64,${message.data}`);
+          break;
+        case "STATUS":
+          appendAgentLogLine(chatId, id, `STATUS: ${message.content}`);
+          if (message.content === "Agent finished task.") {
+            run.ended = true;
+            socket.close();
+          } else {
+            if (message.content === "Abort requested. Stopping agent...") run.stopAcknowledged = true;
+            if (message.content === "Browser failed to open.") run.browserFailed = true;
+            if (message.content !== "Warming up browser..." || !run.receivedFrame) {
+              updateSession(chatId, id, (session) => ({ ...session, notice: message.content }));
+            }
+          }
+          break;
+        case "LOG":
+          appendAgentLogLine(chatId, id, `${message.source}: ${message.content}`);
+          if (message.content?.includes("[NODE]: __INTERRUPT__")) waitForInput();
+          if (run.phase === "waiting" && message.source === "STDOUT" && message.content?.includes("[NODE]: ORCHESTRATOR")) {
+            setHitlState(false);
+            setRunPhase(run, "running", "Agent resumed");
+          }
+          break;
+        case "CLARIFICATION":
+          waitForInput();
+          appendSessionChatMessage(chatId, id, message.message, false);
+          break;
+        case "RESPONSE":
           setHitlState(false);
-        }
-      } else if (msg.type === "CLARIFICATION") {
-        if (!isHITLRef.current) {
-          playUserNotification();
-        }
-        setHitlState(true);
-        appendSessionChatMessage(selectedChatId, sessionId, msg.message, false);
-      } else if (msg.type === "RESPONSE") {
-        setHitlState(false);
-        appendSessionChatMessage(selectedChatId, sessionId, msg.content, false);
+          setRunPhase(run, run.phase === "stopping" ? "stopping" : "running", "Agent responded");
+          appendSessionChatMessage(chatId, id, message.content, false);
+          break;
+        default:
+          break;
       }
     };
-
-    socketRef.current.onclose = () => {
-      setLiveFrame(null);
-      setHitlState(false);
-      markSessionFinished(selectedChatId, sessionId);
-      setIsAgentRunning(false);
-      setCurrentRunSessionId(null);
-      console.log("Agent stream closed.");
+    socket.onerror = () => {
+      if (runRef.current === run) {
+        updateSession(chatId, id, (session) => ({ ...session, notice: "Browser connection interrupted" }));
+      }
     };
+    socket.onclose = () => {
+      const outcome = run.ended
+        ? run.stopAcknowledged ? "Run stopped" : run.browserFailed ? "Browser failed to open" : "Run ended"
+        : "Browser connection closed";
+      closeRun(run, outcome, !run.ended || Boolean(run.browserFailed));
+    };
+  };
+
+  const selectChat = (id) => {
+    if (activeChatIdRef.current === id) return;
+    activeChatIdRef.current = id;
+    setActiveChatId(id);
+    setInput("");
   };
 
   const handleNewChat = () => {
-    const newChat = {
-      id: crypto.randomUUID(),
-      title: `Browse ${conversations.length + 1}`,
-      messages: [createTextMessage("How can I be of assistance today?", false)]
-    };
-
-    setConversations((prev) => [...prev, newChat]);
-    setAgentSessionsByChat((prev) => ({ ...prev, [newChat.id]: [] }));
-    setActiveChatId(newChat.id);
-
-    setTimeout(() => {
-      chatListRef.current?.scrollTo({
-        top: chatListRef.current.scrollHeight,
-        behavior: "smooth",
-      });
-    }, 50);
+    const newChat = { id: crypto.randomUUID(), title: "", messages: [] };
+    setConversations((prev) => [newChat, ...prev]);
+    selectChat(newChat.id);
+    if (!runRef.current) inputRef.current?.focus();
   };
 
-  const handleKeyPress = (e) => {
-    if (e.key === "Enter") handleSend();
-  };
-
-  const handleSaveSettings = () => {
-    localStorage.setItem("agentPrompt", agentPrompt); // persistence
-    setShowSettings(false); // close modal
-  };
-
-  const handleGetUserInfo = async () => {
-    const token = localStorage.getItem('token');
-    const response = await fetch('/api/users/', {
-      method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${token}`,
-      }
-    });
-
-    const data = await response.json();
-    if (data.error === '') {
-      setFirstname(data.firstname);
-    } else {
-      console.log(data.error);
-    }
-  };
 
   useEffect(() => {
-    handleGetUserInfo();
+    const controller = new AbortController();
+    async function loadProfile() {
+      try {
+        const token = localStorage.getItem("token");
+        const response = await fetch("/api/users/", {
+          headers: { Authorization: `Bearer ${token}` },
+          signal: controller.signal,
+        });
+        const data = await response.json();
+        if (!controller.signal.aborted && data.error === "") setFirstname(data.firstname);
+      } catch {
+        // The workspace can still run without a personalized greeting.
+      }
+    }
+    loadProfile();
+    return () => controller.abort();
   }, []);
 
   useEffect(() => {
@@ -932,10 +532,10 @@ export default function Dashboard() {
 
     chatSocket.onmessage = (event) => {
       const chatId = activeChatIdRef.current;
-      const runningSessionId = currentRunSessionIdRef.current;
+      const run = runRef.current;
 
-      if (isAgentRunningRef.current && runningSessionId) {
-        appendSessionChatMessage(chatId, runningSessionId, event.data, false);
+      if (run) {
+        appendSessionChatMessage(run.chatId, run.id, event.data, false);
         return;
       }
 
@@ -956,50 +556,64 @@ export default function Dashboard() {
         chatSocketRef.current = null;
       }
 
+      runRef.current?.controller.abort();
+      runRef.current = null;
+      verificationRef.current?.abort();
       if (socketRef.current) {
         socketRef.current.close();
         socketRef.current = null;
       }
     };
-  }, []);
+  }, [appendMessageToChat, appendSessionChatMessage]);
 
   const handleLogout = () => {
     localStorage.removeItem('token');
-    navigate("/");
+    navigate("/login", { replace: true });
   }
 
-  // verify user identity to show credentials
-  const verifyUser = async () => {
+  const handleSaveSettings = () => {
+    localStorage.setItem("agentPrompt", agentPrompt);
+    setShowSettings(false);
+  };
+
+  const verifyUser = async (event) => {
+    event.preventDefault();
+    if (verificationRef.current) return;
+    const token = localStorage.getItem("token");
+    if (!token || token === "undefined" || token === "null") {
+      handleLogout();
+      return;
+    }
+    const controller = new AbortController();
+    verificationRef.current = controller;
+    setVerificationError("");
+    setVerifying(true);
+
     try {
-      const token = localStorage.getItem('token');
-      if (!token || token === 'undefined' || token === 'null') {
-        alert('Your session expired. Please log in again.');
-        navigate('/');
-        return;
-      }
-      const response = await fetch('/api/users/verify/', {
-        method: 'POST',
+      const response = await fetch("/api/users/verify/", {
+        method: "POST",
         headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({ password }),
+        signal: controller.signal,
       });
       const data = await response.json();
-
-      if (data.verified === true && data.error === '') {
-        // show user credentials on page
+      if (controller.signal.aborted) return;
+      if (data.verified === true && data.error === "") {
         setDidUserVerifyIdentity(true);
-        console.log(didUserVerifyIdentity);
+        setPassword("");
       } else {
-        // unsuccessful - try again
-        setDidUserVerifyIdentity(false);
-        alert(data.error || 'Verification failed.');
-
+        setVerificationError(data.error || "Verification failed.");
       }
-    } catch (err) {
-      console.error(err);
-      alert('Verification failed. Try again.');       
+    } catch {
+      if (!controller.signal.aborted) setVerificationError("Verification failed. Try again.");
+    } finally {
+      if (verificationRef.current === controller) {
+        verificationRef.current = null;
+        if (!controller.signal.aborted) setVerifying(false);
+      }
     }
   };
 
@@ -1226,7 +840,11 @@ export default function Dashboard() {
     handleBackToExperience();
   };
 
-  const handleSaveGeneralUserData = async () => {
+  const handleSaveGeneralUserData = () => {
+    verificationRef.current?.abort();
+    verificationRef.current = null;
+    setVerifying(false);
+    setVerificationError("");
     localStorage.setItem("fullName", fullName); // persistence
     localStorage.setItem("address", address); // persistence
     localStorage.setItem("phoneNumber", phoneNumber); // persistence
@@ -1235,7 +853,9 @@ export default function Dashboard() {
     localStorage.setItem("userPaymentMethods", JSON.stringify(paymentMethods)); // persistence
     localStorage.setItem("userExperienceEntries", JSON.stringify(experienceEntries)); // persistence
 
-    setShowUserCredentials(false)
+    setPassword('');
+    setDidUserVerifyIdentity(false);
+    setShowUserCredentials(false);
   };
 
   useEffect(() => {
@@ -1250,345 +870,64 @@ export default function Dashboard() {
     localStorage.setItem("userExperienceEntries", JSON.stringify(experienceEntries));
   }, [experienceEntries]);
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [activeChatId, conversations, agentSessionsByChat]);
-
-  const mainLaneMessages = (activeChat?.messages || []).filter((msg) => msg.channel !== "chat-socket");
-  const activeChatSessions = agentSessionsByChat[activeChatId] || [];
-  const runningSession =
-    activeChatSessions.find(
-      (session) => session.id === currentRunSessionId && session.status === "running"
-    ) || null;
-  const latestSession =
-    activeChatSessions.length > 0 ? activeChatSessions[activeChatSessions.length - 1] : null;
-  const thoughtSession = runningSession || latestSession;
-  const thoughtSessionIndex = thoughtSession
-    ? activeChatSessions.findIndex((session) => session.id === thoughtSession.id) + 1
-    : 0;
-
-  useEffect(() => {
-    const container = thoughtsStreamRef.current;
-    if (!container) return;
-    container.scrollTop = container.scrollHeight;
-  }, [thoughtSession?.id, thoughtSession?.logs.length]);
-
-  const browserIsInteractive = Boolean(runningSession && liveFrame && isHITL);
-  const browserStatusTone = browserIsInteractive ? "interactive" : runningSession ? "locked" : "idle";
-  const browserStatusLabel = browserIsInteractive
-    ? "Interactive"
-    : runningSession
-      ? liveFrame
-        ? "Locked"
-        : "Connecting"
-      : "Standby";
-  const browserStatusDetail = browserIsInteractive
-    ? "You can interact"
-    : runningSession
-      ? liveFrame
-        ? "Agent in control"
-        : "Waiting for stream"
-      : "Ready";
+  const messages = activeChat.messages.filter((message) => message.channel !== "chat-socket");
+  const sessions = agentSessionsByChat[activeChatId] || [];
+  const latestSession = sessions.at(-1);
+  const ownRun = activeRun?.chatId === activeChatId;
+  const phase = activeRun ? ownRun ? activeRun.phase : "other" : "idle";
+  const displayedFrame = ownRun ? liveFrame : null;
 
   return (
-    <div className="dashboard-container">
-      <button
-        className="mobile-menu-btn"
-        onClick={() => setMobileMenuOpen((prev) => !prev)}
-        aria-label={mobileMenuOpen ? "Close navigation menu" : "Open navigation menu"}
-      >
-        <span className="mobile-menu-icon" aria-hidden="true">&#9776;</span>
-      </button>
-      {mobileMenuOpen && (
-        <div className="mobile-drawer-overlay" onClick={() => setMobileMenuOpen(false)} />
-      )}
-      
-      {/* Sidebar */}
-      <aside className={`dashboard-sidebar ${mobileMenuOpen ? "mobile-open" : ""}`}>
-        <h1 className="dashboard-title">Intelligent Browser Agents</h1>
-
-        <button className="sidebar-btn" onClick={() => { handleNewChat(); setMobileMenuOpen(false); }}>
-          + New chat
-        </button>
-        
-        <button className="sidebar-btn" onClick={() => { setShowSettings(true); setMobileMenuOpen(false); }}>
-          Settings
-        </button>
-
-        <button className="sidebar-btn" onClick={() => { setShowUserCredentials(true); setMobileMenuOpen(false); }}>User Credentials</button>
-        <button onClick={() => { handleLogout(); setMobileMenuOpen(false); }} className="sidebar-btn">Logout</button>
-
-        <div className="chat-list" ref={chatListRef}>
-          {conversations.map((chat) => (
-            <div
-              key={chat.id}
-              className={`chat-item ${
-                chat.id === activeChatId ? "active-chat" : ""
-              }`}
-              onClick={() => {
-                setActiveChatId(chat.id);
-                setMobileMenuOpen(false);
-              }}
-            >
-              {chat.title}
-            </div>
-          ))}
+    <div className="workspace">
+      <WorkspaceSidebar conversations={conversations.filter(({ title }) => title)} activeChatId={activeChatId}
+        onNewTask={handleNewChat} onSelect={selectChat} onSettings={() => setShowSettings(true)} />
+      <main className="workspace-main">
+        <div className="workspace-top">
+          <h1>Workspace</h1>
+          <ThemeToggle />
         </div>
-      </aside>
-
-      {/* Main Chat */}
-      <main className="dashboard-main">
-        <div className="dashboard-shell">
-          <section className="dashboard-stage">
-            <section className={`dashboard-card live-agent-panel ${browserStatusTone}`}>
-              <div className="panel-heading live-panel-heading">
-                <div>
-                  <p className="panel-kicker">Current Run</p>
-                  <h2>Live Agent View</h2>
-                </div>
-                <div className={`run-chip ${runningSession ? "live" : latestSession ? "review" : "idle"}`}>
-                  {runningSession ? "Running" : latestSession ? "Review" : "Idle"}
-                </div>
-              </div>
-
-              <div className="live-agent-viewport">
-                <div className={`browser-status-indicator ${browserStatusTone}`}>
-                  <span className="browser-status-dot" aria-hidden="true" />
-                  <div className="browser-status-copy">
-                    <strong>{browserStatusLabel}</strong>
-                    <span>{browserStatusDetail}</span>
-                  </div>
-                </div>
-
-                {runningSession && liveFrame ? (
-                  <div
-                    className={`browser-frame-wrapper browser-frame-shell${browserIsInteractive ? " browser-interactive" : ""}`}
-                    tabIndex={browserIsInteractive ? 0 : -1}
-                    onClick={browserIsInteractive ? handleBrowserClick : undefined}
-                    onKeyDown={browserIsInteractive ? handleBrowserKeyDown : undefined}
-                    onKeyUp={browserIsInteractive ? handleBrowserKeyUp : undefined}
-                    onWheel={browserIsInteractive ? handleBrowserScroll : undefined}
-                  >
-                    <img
-                      ref={browserImgRef}
-                      src={liveFrame}
-                      alt="Browser Stream"
-                      className="browser-frame"
-                      draggable={false}
-                    />
-                  </div>
-                ) : (
-                  <div className="live-agent-placeholder">
-                    <span className="placeholder-orbit placeholder-orbit-a" aria-hidden="true" />
-                    <span className="placeholder-orbit placeholder-orbit-b" aria-hidden="true" />
-                    <p className="placeholder-kicker">
-                      {latestSession ? "Run complete" : `Welcome${firstname ? `, ${firstname}` : ""}`}
-                    </p>
-                    <h3>{latestSession ? "Ready for the next run." : "Start a run to begin."}</h3>
-                    <p>{latestSession ? "Review chat and logs, or start again." : "The stream will appear here."}</p>
-                  </div>
-                )}
-              </div>
-            </section>
-
-            <section className="dashboard-card transcript-panel">
-              <div className="panel-heading">
-                <div>
-                  <p className="panel-kicker">Messages</p>
-                  <h2>Chat</h2>
-                </div>
-                <div className="panel-caption">
-                  {activeChatSessions.length > 0
-                    ? `${activeChatSessions.length} run${activeChatSessions.length === 1 ? "" : "s"}`
-                    : "No messages yet"}
-                </div>
-              </div>
-
-              <div className="transcript-scroll">
-                {mainLaneMessages.length === 0 && activeChatSessions.length === 0 ? (
-                  <div className="transcript-empty">
-                    <p>No messages yet.</p>
-                    <span>Start a run to begin.</span>
-                  </div>
-                ) : (
-                  <>
-                    {mainLaneMessages.map((msg, index) => (
-                      <div key={msg.id || `main-${index}`} className={msg.isUser ? "chat-user" : "chat-system"}>
-                        {msg.isUser ? msg.text : <ReactMarkdown>{msg.text}</ReactMarkdown>}
-                      </div>
-                    ))}
-
-                    {activeChatSessions.map((session, sessionIndex) => (
-                      <section key={session.id} className="transcript-run">
-                        <div className="transcript-run-header">
-                          <span className="transcript-run-title">Run {sessionIndex + 1}</span>
-                          <span className={`transcript-run-status ${session.status}`}>
-                            {session.status === "running" ? "Live" : "Complete"}
-                          </span>
-                        </div>
-
-                        <div className="transcript-stack">
-                          <div className="chat-user transcript-bubble">{session.prompt}</div>
-
-                          {session.chatMessages.length > 0 ? (
-                            session.chatMessages.map((msg, index) => (
-                              <div
-                                key={msg.id || `${session.id}-chat-${index}`}
-                                className={msg.isUser ? "chat-user transcript-bubble" : "chat-system transcript-bubble"}
-                              >
-                                {msg.isUser ? msg.text : <ReactMarkdown>{msg.text}</ReactMarkdown>}
-                              </div>
-                            ))
-                          ) : session.status === "running" ? (
-                            <div className="transcript-awaiting">
-                              Waiting for agent response...
-                            </div>
-                          ) : null}
-                        </div>
-                      </section>
-                    ))}
-                    <div ref={bottomRef}></div>
-                  </>
-                )}
-              </div>
-            </section>
-
-            <div className="dashboard-card dashboard-input-bar">
-              <label className="input-label" htmlFor="dashboard-input">
-                {isAgentRunning ? "Reply" : "Input"}
-              </label>
-              <div className="input-row">
-                <input
-                  id="dashboard-input"
-                  className="dashboard-input"
-                  placeholder={
-                    isAgentRunning
-                      ? "Send reply..."
-                      : "Start browsing..."
-                  }
-                  value={input}
-                  onChange={(e) => setInput(e.target.value)}
-                  onKeyDown={handleKeyPress}
-                />
-                <button className="dashboard-bar-btn" onClick={handleSend} disabled={!input.trim()}>
-                  {isAgentRunning ? "Send" : "Launch"}
-                </button>
-              </div>
-            </div>
-          </section>
-
-          <aside className="dashboard-card dashboard-thoughts-panel">
-            <div className="panel-heading thoughts-panel-heading">
-              <div>
-                <p className="panel-kicker">Logs</p>
-                <h2>Agent Logs</h2>
-              </div>
-              {thoughtSession?.status === "running" ? (
-                <div className="thinking-indicator" aria-live="polite">
-                  <span className="thinking-spinner" aria-hidden="true" />
-                  <span>(thinking...)</span>
-                </div>
-              ) : thoughtSession ? (
-                <div className="thinking-complete">Complete</div>
-              ) : null}
-            </div>
-
-            <div className="thoughts-meta">
-              {thoughtSession ? (
-                <>
-                  <span className="thoughts-run-label">Run {thoughtSessionIndex}</span>
-                  <p className="thoughts-prompt">{thoughtSession.prompt}</p>
-                </>
-              ) : (
-                <p className="thoughts-prompt">Logs will appear here.</p>
-              )}
-            </div>
-
-            <div className="thoughts-stream" ref={thoughtsStreamRef}>
-              {thoughtSession ? (
-                thoughtSession.logs.length > 0 ? (
-                  groupAgentLogs(thoughtSession.logs).map((group, groupIndex) => (
-                    <div key={`${thoughtSession.id}-thought-group-${groupIndex}`} className="thought-line">
-                      <span className="thought-line-number">{String(group.startLineIndex + 1).padStart(2, "0")}</span>
-                      <div className="thought-line-body">
-                        {group.icon ? (
-                          <div className="thought-line-group">
-                            <div className="thought-line-group-header">
-                              <img className="thought-line-icon" src={group.icon} alt={group.alt} />
-                            </div>
-                            <ul className="thought-line-list">
-                              {group.items.map((item, itemIndex) => (
-                                <li key={`${thoughtSession.id}-thought-group-${groupIndex}-item-${itemIndex}`} className="thought-line-text">
-                                  {item}
-                                </li>
-                              ))}
-                            </ul>
-                          </div>
-                        ) : (
-                          group.items.map((item, itemIndex) => (
-                            <span
-                              key={`${thoughtSession.id}-thought-group-${groupIndex}-item-${itemIndex}`}
-                              className="thought-line-text"
-                            >
-                              {item}
-                            </span>
-                          ))
-                        )}
-                      </div>
-                    </div>
-                  ))
-                ) : (
-                  <div className="thoughts-empty-state">
-                    {thoughtSession.status === "running"
-                      ? "Waiting for logs..."
-                      : "No more logs."}
-                  </div>
-                )
-              ) : (
-                <div className="thoughts-empty-state">Start a run to view logs.</div>
-              )}
-            </div>
-          </aside>
-        </div>
+        <WorkspacePanels
+          conversation={
+            <ConversationPanel firstname={firstname} messages={messages} sessions={sessions}
+              phase={phase} input={input} onInput={setInput} onSend={handleSend} inputRef={inputRef}
+              onReturnToRun={() => selectChat(activeRun.chatId)} />
+          }
+          browser={
+            <LiveBrowserPanel phase={phase} frame={displayedFrame}
+              notice={phase === "other" ? "" : latestSession?.notice}
+              interactive={Boolean(displayedFrame && isHITL && phase === "waiting")}
+              canStop={ownRun && ["running", "waiting"].includes(phase)}
+              imgRef={browserImgRef} onStop={handleStop}
+              handlers={{ click: handleBrowserClick, keyDown: handleBrowserKeyDown, keyUp: handleBrowserKeyUp, scroll: handleBrowserScroll }} />
+          }
+        />
+        <TechnicalLogs session={latestSession} />
       </main>
-      {/* ---------- SETTINGS MODAL ---------- */}
+
       {showSettings && (
-        <div className="modal-overlay" >
-          <div className="modal-content" onClick={(e) => e.stopPropagation()}>
-            <button className="modal-close" onClick={() => setShowSettings(false)} aria-label="Close settings">X</button>
-            <h2 className="modal-title">Settings</h2>
-
-            <label className="modal-label">Agent Prompt</label>
-            <textarea
-              className="modal-textarea"
-              placeholder="Type here..."
-              value={agentPrompt}
-              onChange={(e) => setAgentPrompt(e.target.value)}
-            />
-
-            {/* Account Options */}
-            <h3>Account Settings</h3>
-            <button className="setting-btn">Reset Password</button>
-            <br/>
-            <button className="setting-btn">Delete Account</button>
-            <br/><br/>
-
-            <button className="save-btn" onClick={handleSaveSettings}>Save Settings</button>
-          </div>
-        </div>
+        <WorkspaceDialog title="Settings" onClose={() => setShowSettings(false)}>
+          <form className="workspace-settings" onSubmit={(event) => { event.preventDefault(); handleSaveSettings(); }}>
+            <label className="auth-field">
+              Saved prompt
+              <textarea className="ui-field" value={agentPrompt} onChange={(event) => setAgentPrompt(event.target.value)} />
+            </label>
+            <p>Saved on this device for reference. Paste it into the task input to use it.</p>
+            <div className="workspace-settings-actions">
+              <button className="ui-button ui-primary">Save prompt</button>
+              <button type="button" className="ui-button" onClick={() => { setShowSettings(false); setShowUserCredentials(true); }}>
+                User credentials
+              </button>
+              <button type="button" className="ui-button" onClick={handleLogout}>Sign out</button>
+            </div>
+          </form>
+        </WorkspaceDialog>
       )}
 
 
       {/* ---------- USER CREDENTIALS MODAL ---------- */}
       {showUserCredentials && (
-        <div className="modal-overlay">
-          <div className="modal-content user-credentials-modal">
-            <button className="modal-close" onClick={handleSaveGeneralUserData} aria-label="Close user credentials">X</button>
-            <h2 className="modal-title">User Credentials</h2>
-            <hr className="modal-title-divider"/>
-
-            {/* VERIFY USER'S IDENTITY BEFORE REVELAING CREDENTIALS */}
-            {didUserVerifyIdentity ? (
+        <WorkspaceDialog title="User credentials" onClose={handleSaveGeneralUserData} wide>
+          {didUserVerifyIdentity ? (
               // TRUE - show the previously defined user credentials
               <div className="user-credentials-body">
                 <UserCredentials 
@@ -1628,26 +967,24 @@ export default function Dashboard() {
 
             ) : (
               // FALSE - prompt user to verify their identity first
-              <div className="password-verification-group">
+              <form className="password-verification-group" onSubmit={verifyUser}>
                 <h3 className="password-prompt">Please enter your password.</h3>
                 <input 
                   className="small-input password-input" 
                   placeholder="Your Password" 
-                  type="password" 
+                  type="password" autoComplete="current-password" aria-label="Your password" required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}  
                 ></input>
-                <button className="setting-btn verify-identity-btn" type="submit" onClick={verifyUser}>Verify Identity</button>
-              </div>
+                {verificationError && <p role="alert" className="ui-error">{verificationError}</p>}
+                <button className="ui-button ui-primary" type="submit" disabled={verifying}>
+                  {verifying ? "Verifying…" : "Verify identity"}
+                </button>
+              </form>
             )}
 
-          </div>
-        </div>
+        </WorkspaceDialog>
       )}
-
     </div>
   );
 }
-
-
-

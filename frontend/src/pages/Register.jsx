@@ -1,65 +1,48 @@
-import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import "./Register.css"; // optional, you can style separately
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import AuthLayout, { AuthField } from "../components/AuthLayout";
 
 export default function Register() {
   const navigate = useNavigate();
-
-  const [Username, setUsername] = useState("");
-  const [Password, setPassword] = useState("");
-  const [Email, setEmail] = useState("");
-  const [FirstName, setFirstName] = useState("");
-  const [LastName, setLastName] = useState("");
   const [message, setMessage] = useState("");
+  const [pending, setPending] = useState(false);
 
-  useEffect (() => {
-    setMessage('');
-  })
+  async function handleSubmit(event) {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.currentTarget));
+    setMessage("");
+    setPending(true);
 
-
-  const handleRegister = async (e) => {
-    e.preventDefault();
-    const headers = {
-      'Content-Type': 'application/json' // Include the token in the Authorization header
-    };
-
-    const response = await fetch('/api/users/insert/', {
-      method: 'POST',
-      headers: headers,
-      body: JSON.stringify({ username: Username, firstname: FirstName, lastname: LastName, email: Email, password: Password }), // Sending raw JSON
-    });
-    
-    const data = await response.json();
-    if (data.userId) {
-      return navigate('/');
+    try {
+      const response = await fetch("/api/users/insert/", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      });
+      const data = await response.json();
+      if (data.userId) navigate("/login", { replace: true });
+      else setMessage(data.error || "Registration failed. Try again.");
+    } catch {
+      setMessage("Couldn’t connect to HUMANi. Try again.");
+    } finally {
+      setPending(false);
     }
-    setMessage('Registration failed. ' + (data.error || 'Unknown error') + '. Please try again.');
-    return navigate("/register");
-  };
+  }
 
   return (
-    <div className="register-page">
-      <div className="registe-container">
-        <h1>Create an Account</h1>
-
-        <form onSubmit={handleRegister} className="register-form">
-          <input type="text" placeholder="First Name" className="register-input" onChange={(e) => setFirstName(e.target.value)} />
-          <input type="text" placeholder="Last Name" className="register-input" onChange={(e) => setLastName(e.target.value)} />
-          <input type="text" placeholder="Username" className="register-input" onChange={(e) => setUsername(e.target.value)} />
-          <input type="email" placeholder="Email" className="register-input" onChange={(e) => setEmail(e.target.value)} />
-          <input type="password" placeholder="Password" className="register-input" onChange={(e) => setPassword(e.target.value)} />
-          {message && (
-            <p style={{ color: 'red', fontSize: '14px', marginTop: '10px' }}>
-              {message}
-            </p>
-          )}
-          <button type="submit" className="register-button"  >Register</button>
-        </form>
-
-        <div className="back-to-login">
-          <button onClick={() => navigate("/")}>Back to Login</button>
+    <AuthLayout title="Create your account" description="Give HUMANi a task and follow along in the browser."
+      footer={<>Already have an account? <Link to="/login">Sign in</Link></>}>
+      <form onSubmit={handleSubmit}>
+        <div className="auth-field-row">
+          <AuthField label="First name" name="firstname" autoComplete="given-name" />
+          <AuthField label="Last name" name="lastname" autoComplete="family-name" />
         </div>
-      </div>
-    </div>
+        <AuthField label="Username" name="username" autoComplete="username" />
+        <AuthField label="Email" name="email" type="email" autoComplete="email" />
+        <AuthField label="Password" name="password" type="password" autoComplete="new-password" />
+        {message && <p className="ui-error" role="alert">{message}</p>}
+        <button className="ui-button ui-primary" disabled={pending}>{pending ? "Creating account…" : "Create account"}</button>
+      </form>
+    </AuthLayout>
   );
 }

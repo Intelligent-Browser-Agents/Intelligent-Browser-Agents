@@ -37,3 +37,6 @@ backend/credentials/user_db_config.yaml
 *.yaml
 *.yml
 backend/configs/user_db_config.yaml
+
+!frontend/public/HUMANi-logo.png
+!frontend/public/HUMANi-icon.png

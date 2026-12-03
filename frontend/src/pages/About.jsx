@@ -1,5 +1,6 @@
-import React from "react";
-import { useNavigate } from "react-router-dom";
+import Brand from "../components/Brand";
+import { Link } from "react-router-dom";
+import { ThemeToggle } from "../components/Theme";
 import "./About.css";
 
 const workflow = [
@@ -41,45 +42,27 @@ const agentRoles = [
 ];
 
 export default function About() {
-  const navigate = useNavigate();
-
   return (
     <div className="about-site">
-      <div className="about-overlay" />
-
-      <header className="about-header">
-        <div className="about-brand">
-          <span className="about-brand-tag">IBA</span>
-          <div>
-            <p className="about-brand-name">Intelligent Browser Agents</p>
-            <p className="about-brand-meta">University of Central Florida Senior Design Project</p>
+      <header className="site-header">
+        <div className="site-header-inner">
+          <Brand />
+          <div className="site-actions">
+            <Link to="/">Home</Link>
+            <ThemeToggle />
           </div>
         </div>
-
-        <button
-          type="button"
-          className="about-return"
-          onClick={() => navigate("/")}
-        >
-          Back to login
-        </button>
       </header>
 
       <main className="about-main">
         <section className="about-hero">
-          <p className="about-kicker">What is Intelligent Browser Agents?</p>
+          <p className="about-kicker">University of Central Florida Senior Design Project</p>
           <h1 className="about-hero-title">Browser work, handled.</h1>
           <p className="about-hero-copy">
             Intelligent Browser Agents is built for people who are tired of repeating the same browser work by hand.
             You describe the task in natural language, the platform takes over the repetitive parts, and you stay
             involved only when your input actually matters.
           </p>
-
-          <div className="about-hero-rail">
-            <span>Natural-language requests</span>
-            <span>Less repetitive browser work</span>
-            <span>Human guidance when needed</span>
-          </div>
         </section>
 
         <section className="about-section about-section-story">
@@ -119,9 +102,9 @@ export default function About() {
           </div>
 
           <ol className="about-workflow">
-            {workflow.map((item, index) => (
+            {workflow.map((item) => (
               <li key={item.title} className="about-workflow-item">
-                <span className="about-workflow-number">{String(index + 1).padStart(2, "0")}</span>
+
                 <div>
                   <h3>{item.title}</h3>
                   <p>{item.body}</p>
