@@ -32,15 +32,15 @@ export default function Login() {
         setMessage("Username or password is incorrect.");
       }
     } catch {
-      setMessage("Couldn’t connect to HUMANi. Try again.");
+      setMessage("Couldn’t connect. Try again.");
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <AuthLayout title="Sign in" description="Open your HUMANi workspace."
-      footer={<>New to HUMANi? <Link to="/register">Create an account</Link></>}>
+    <AuthLayout title="Sign in" description="Open your workspace."
+      footer={<>New here? <Link to="/register">Create an account</Link></>}>
       <form onSubmit={handleSubmit}>
         <AuthField label="Username" name="username" autoComplete="username" />
         <AuthField label="Password" name="password" type="password" autoComplete="current-password" />

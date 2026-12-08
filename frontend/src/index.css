@@ -67,9 +67,18 @@ a { color: var(--ui-link); }
   justify-content: space-between;
   gap: .75rem;
 }
-.humani-brand { display: inline-flex; align-items: center; gap: .42rem; color: var(--ui-text); font-size: 1.26rem; font-weight: 800; letter-spacing: -.035em; text-decoration: none; flex: none; }
-.humani-brand-accent { color: var(--ui-brand); }
-.humani-brand img { display: block; }
+.site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: .42rem;
+  color: var(--ui-text);
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -.035em;
+  text-decoration: none;
+}
+.site-brand img { display: block; flex: none; }
 .site-actions { display: flex; align-items: center; gap: clamp(.65rem, 2vw, 1.45rem); }
 .site-actions > a:not(.ui-button) { color: var(--ui-text); font-weight: 600; text-decoration: none; }
 .site-actions > a:not(.ui-button):hover { color: var(--ui-link); text-decoration: underline; }

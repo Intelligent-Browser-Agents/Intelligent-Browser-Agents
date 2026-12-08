@@ -23,14 +23,14 @@ export default function Register() {
       if (data.userId) navigate("/login", { replace: true });
       else setMessage(data.error || "Registration failed. Try again.");
     } catch {
-      setMessage("Couldn’t connect to HUMANi. Try again.");
+      setMessage("Couldn’t connect. Try again.");
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <AuthLayout title="Create your account" description="Give HUMANi a task and follow along in the browser."
+    <AuthLayout title="Create your account" description="Give an agent a task and follow along in the browser."
       footer={<>Already have an account? <Link to="/login">Sign in</Link></>}>
       <form onSubmit={handleSubmit}>
         <div className="auth-field-row">

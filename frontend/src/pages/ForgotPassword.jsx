@@ -22,14 +22,14 @@ export default function ForgotPassword() {
       setSuccess(data.error === "");
       setMessage(data.error === "" ? "Check your email for your temporary password." : "Check the email address and try again.");
     } catch {
-      setMessage("Couldn’t connect to HUMANi. Try again.");
+      setMessage("Couldn’t connect. Try again.");
     } finally {
       setPending(false);
     }
   }
 
   return (
-    <AuthLayout title="Reset your password" description="Enter the email address for your HUMANi account."
+    <AuthLayout title="Reset your password" description="Enter the email address for your account."
       footer={<Link to="/login">Back to sign in</Link>}>
       <form onSubmit={handleSubmit}>
         <AuthField label="Email" name="email" type="email" autoComplete="email" />

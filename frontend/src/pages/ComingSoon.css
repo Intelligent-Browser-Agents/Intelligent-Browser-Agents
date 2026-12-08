@@ -1,0 +1,35 @@
+.coming-soon {
+  width: min(710px, calc(100% - 2rem));
+  margin-inline: auto;
+  padding-block: clamp(2rem, 6vw, 4.75rem);
+}
+
+.coming-soon-intro {
+  margin-bottom: clamp(1.75rem, 4vw, 3rem);
+  text-align: center;
+}
+
+.coming-soon-verifier {
+  margin: 0 0 .65rem;
+  color: var(--ui-link);
+  font-family: "Cascadia Mono", Consolas, monospace;
+  font-size: .8rem;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.coming-soon-intro h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 7vw, 4.15rem);
+  line-height: 1.02;
+  letter-spacing: -.06em;
+  text-wrap: balance;
+}
+
+.coming-soon-message {
+  max-width: 38ch;
+  margin: .85rem auto 0;
+  color: var(--ui-muted);
+  line-height: 1.55;
+  text-wrap: pretty;
+}

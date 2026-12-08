@@ -49,7 +49,7 @@ export default function ConversationPanel({ firstname, messages, sessions, phase
           <div className="workspace-welcome">
             <BrandMark />
             <h3>{firstname ? `Hi, ${firstname}. What would you like to do?` : "What would you like to do?"}</h3>
-            <p>Describe a task and follow along as HUMANi works in the browser.</p>
+            <p>Describe a task and follow along as the agent works in the browser.</p>
             <div className="task-suggestions" aria-label="Suggested tasks">
               {suggestions.map((suggestion) => (
                 <button type="button" key={suggestion} className="ui-button" disabled={blocked}
@@ -82,10 +82,10 @@ export default function ConversationPanel({ firstname, messages, sessions, phase
       </div>
       <form className="workspace-composer" onSubmit={(event) => { event.preventDefault(); onSend(); }}>
         {phase === "other" && <button type="button" className="ui-button" onClick={onReturnToRun}>Return to the running task</button>}
-        <label htmlFor="workspace-input">{reply ? "Reply to HUMANi" : "Give HUMANi a task"}</label>
+        <label htmlFor="workspace-input">{reply ? "Reply to the agent" : "Give the agent a task"}</label>
         <div className="composer-row">
           <input className="ui-field" id="workspace-input" ref={inputRef} value={input}
-            placeholder={reply ? "Type your reply…" : "What should HUMANi do?"}
+            placeholder={reply ? "Type your reply…" : "What should the agent do?"}
             onChange={(event) => onInput(event.target.value)} readOnly={blocked} />
           <button className="ui-button ui-primary" disabled={blocked || !input.trim()}>
             {reply ? "Send reply" : "Run task"}

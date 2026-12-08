@@ -111,31 +111,30 @@ export default function ProductDemo() {
   return (
     <section id="demo" className="product-demo" aria-labelledby="demo-title" tabIndex={-1}>
       <div className="demo-header">
-        <h2 id="demo-title">Try HUMANi</h2>
-        <p>Interactive simulation</p>
+        <h2 id="demo-title">Interactive Simulation</h2>
       </div>
       <div className="demo-workspace">
         <section className="demo-panel">
-          <h3 className="demo-panel-title">Conversation</h3>
+          <h3 className="demo-panel-title">Chat</h3>
           <div className="demo-conversation" ref={conversation} role="log" aria-label="Demo conversation" tabIndex={0}>
             {started ? (
               <>
                 <p className="message user-message"><span className="sr-only">You. </span>{selected.prompt}</p>
                 {visibleSteps.map(({ message }) => (
-                  <p className="message" key={message}><span className="sr-only">HUMANi. </span>{message}</p>
+                  <p className="message" key={message}><span className="sr-only">Agent. </span>{message}</p>
                 ))}
-                {finished && <p className="message demo-result"><span className="sr-only">HUMANi. </span>{selected.result}</p>}
+                {finished && <p className="message demo-result"><span className="sr-only">Agent. </span>{selected.result}</p>}
               </>
             ) : (
               <div className="demo-intro">
-                <span>HUMANi</span>
+                <span>Browser agent</span>
                 <p className="message">Choose an example task and I’ll show you how I work.</p>
               </div>
             )}
           </div>
         </section>
         <section className="demo-panel">
-          <h3 className="demo-panel-title">Simulated browser</h3>
+          <h3 className="demo-panel-title">Browser</h3>
           <div className="demo-window">
             <div className="demo-chrome">
               <span className="demo-window-dots" aria-hidden="true"><i /><i /><i /></span>

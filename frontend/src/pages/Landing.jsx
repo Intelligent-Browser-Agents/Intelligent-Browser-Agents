@@ -6,7 +6,7 @@ import "./Landing.css";
 
 const capabilities = [
   { title: "Web automation", description: "Navigate pages, click controls, and fill in fields." },
-  { title: "Multi-step tasks", description: "Give HUMANi a goal and follow its progress as it works." },
+  { title: "Multi-step tasks", description: "Give the agent a goal and follow its progress as it works." },
   { title: "Everyday browser work", description: "Compare options, enter information, or pull out the details you need." },
 ];
 
@@ -29,13 +29,12 @@ export default function Landing() {
       <main className="landing-main">
         <div className="landing-hero">
           <section className="hero-copy" aria-labelledby="hero-title">
-            <h1 id="hero-title">AI agents that work on the web.</h1>
-            <p>Give HUMANi a task. Watch it navigate websites, click and type, and carry out the steps to get it done.</p>
-            <a className="ui-button ui-primary" href="#demo">Try the demo <span aria-hidden="true">↗</span></a>
+            <h1 id="hero-title">Let our agents do the work FOR you.</h1>
+            <p>Life is short. Go do something that actually matters to you.</p>
           </section>
           <ProductDemo />
         </div>
-        <section className="capabilities" aria-label="What HUMANi can do">
+        <section className="capabilities" aria-label="What the agents can do">
           {capabilities.map(({ title, description }) => (
             <div key={title}>
               <h2>{title}</h2>
@@ -45,7 +44,7 @@ export default function Landing() {
         </section>
       </main>
       <footer className="landing-footer">
-        <span>HUMANi</span>
+        <span>Intelligent Browser Agents</span>
         <Link to="/about">About the project</Link>
       </footer>
     </div>

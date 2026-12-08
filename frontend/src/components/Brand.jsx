@@ -7,9 +7,9 @@ export function BrandMark({ className }) {
 
 export default function Brand() {
   return (
-    <Link className="humani-brand" to="/" aria-label="HUMANi home">
+    <Link className="site-brand" to="/" aria-label="Intelligent Browser Agents home">
       <BrandMark />
-      <span>HUMAN<span className="humani-brand-accent">i</span></span>
+      <span>Intelligent Browser Agents</span>
     </Link>
   );
 }
