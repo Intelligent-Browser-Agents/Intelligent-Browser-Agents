@@ -32,12 +32,12 @@ export const scenarios = [
     steps: [
       { message: "I’ll open the volunteer signup form.", address: "/volunteer" },
       {
-        message: "I’m entering the sample name, Edwin Villaueva.", field: "name", value: "Edwin Villaueva"
+        message: "I’m entering the sample name, Edwin Villanueva.", field: "name", value: "Edwin Villanueva"
       },
       { message: "I’ll add the sample email address.", field: "email", value: "Edwin@example.com" },
       { message: "Both fields are filled in. I’ll submit the form.", target: "submit", submitted: true },
     ],
-    result: "The sample form was submitted for Edwin Villaueva.",
+    result: "The sample form was submitted for Edwin Villanueva.",
   },
   {
     id: "research",
