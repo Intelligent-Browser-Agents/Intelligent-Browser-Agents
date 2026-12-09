@@ -14,8 +14,9 @@ export default function App() {
     <ThemeProvider>
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<Landing />} />
+          <Route path="/" element={<ComingSoon />} />
           <Route path="/coming-soon" element={<ComingSoon />} />
+          <Route path="/preview" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/about" element={<About />} />
           <Route path="/register" element={<Register />} />

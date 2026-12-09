@@ -5,3 +5,7 @@
 [  150023ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:4178/node_modules/.vite/deps/react-dom_client.js?v=169821b7:14329
 [  200083ms] [ERROR] Failed to load resource: the server responded with a status of 500 (Internal Server Error) @ http://127.0.0.1:4178/src/pages/ComingSoon.jsx?t=1796774167594:1
 [  200083ms] [ERROR] [vite] Failed to reload /src/pages/ComingSoon.jsx. This could be due to syntax errors or importing non-existent modules. (see errors above) @ http://127.0.0.1:4178/@vite/client:809
+[  540107ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:4178/node_modules/.vite/deps/react-dom_client.js?v=169821b7:14329
+[  540127ms] [WARNING] No routes matched location "/construction"  @ http://127.0.0.1:4178/node_modules/.vite/deps/react-router-dom.js?v=169821b7:164
+[  540128ms] [WARNING] No routes matched location "/construction"  @ http://127.0.0.1:4178/node_modules/.vite/deps/react-router-dom.js?v=169821b7:164
+[  544552ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://127.0.0.1:4178/node_modules/.vite/deps/react-dom_client.js?v=169821b7:14329
