@@ -1,11 +1,12 @@
 import { useId, useRef, useState } from "react";
 import { scenarios } from "./scenarios";
 
-export default function DemoComposer({ selected, onSelect, onRun, onReset, running, started, finished }) {
+export default function DemoComposer({ selected, onSelect, onRun, onReset, running, started, finished, awaitingApproval }) {
   const [open, setOpen] = useState(false);
   const optionsId = useId();
   const trigger = useRef(null);
   const runButton = useRef(null);
+  const runLabel = awaitingApproval ? "Approve" : finished ? "Run again" : running ? "Running…" : "Run";
 
   function selectTask(scenario) {
     onSelect(scenario);
@@ -46,8 +47,9 @@ export default function DemoComposer({ selected, onSelect, onRun, onReset, runni
           ))}
         </ul>
       </div>
-      <button type="submit" className="ui-button ui-primary" ref={runButton} aria-disabled={running}>
-        {finished ? "Run again" : running ? "Running…" : "Run"}
+      <button type="submit" className="ui-button ui-primary" ref={runButton} aria-disabled={running}
+        aria-label={awaitingApproval ? "Approve and submit sample application" : undefined}>
+        {runLabel}
       </button>
       <button type="button" className="ui-button" disabled={!started}
         onClick={() => { onReset(); runButton.current.focus(); }}>Reset</button>

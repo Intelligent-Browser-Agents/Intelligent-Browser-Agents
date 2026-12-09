@@ -17,7 +17,7 @@ export default function Landing() {
         <div className="site-header-inner">
           <Brand />
           <nav className="site-actions" aria-label="Main navigation">
-            <a className="desktop-site-link" href="#demo">Demo</a>
+
             <Link className="desktop-site-link" to="/about">About</Link>
             <Link to="/login">Sign In</Link>
             <Link className="ui-button ui-primary" to="/register">Get Started</Link>
@@ -29,7 +29,7 @@ export default function Landing() {
       <main className="landing-main">
         <div className="landing-hero">
           <section className="hero-copy" aria-labelledby="hero-title">
-            <h1 id="hero-title">Let our agents do the work FOR you.</h1>
+            <h1 id="hero-title">Let our agents do the work <i>for</i> you.</h1>
             <p>Life is short. Go do something that actually matters to you.</p>
           </section>
           <ProductDemo />

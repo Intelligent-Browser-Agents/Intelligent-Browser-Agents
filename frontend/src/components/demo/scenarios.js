@@ -10,7 +10,33 @@ export const openingHours = [
   ["Sunday", "Closed"],
 ];
 
+export const jobApplication = {
+  company: "Northstar Studio",
+  role: "Junior UX Designer",
+  applicant: "Jordan Lee",
+  email: "jordan.lee@example.com",
+  resume: "Jordan-Lee-Resume.pdf",
+  note: "I redesigned a campus event finder using interviews and usability tests.",
+  confirmation: "NS-1042",
+};
+
 export const scenarios = [
+  {
+    id: "job",
+    prompt: "Apply for a remote design job for me.",
+    site: jobApplication.company + " Careers",
+    url: "careers.northstar.example",
+    steps: [
+      { message: "I’ll look for a remote, entry-level design opening.", address: "/jobs" },
+      { message: "Northstar Studio has a remote Junior UX Designer opening. The listing asks for a résumé and a short project example.", address: "/jobs/junior-ux-designer", target: "listing" },
+      { message: "I’ll enter the name from the sample applicant profile.", address: "/apply", phase: "form", field: "name", value: jobApplication.applicant },
+      { message: "I’ll add the sample email for follow-up.", field: "email", value: jobApplication.email },
+      { message: "I’ve attached the sample résumé and added a project example about redesigning a campus event finder.", resume: jobApplication.resume, note: jobApplication.note, target: "resume" },
+      { message: "The verifier checked the role, applicant details, and attachment. The draft is ready for your approval.", address: "/apply/review", phase: "review", requiresApproval: true },
+      { message: "You approved the draft. The simulated careers portal accepted the application.", address: "/apply/confirmation", phase: "receipt" },
+    ],
+    result: `Sample application submitted to ${jobApplication.company}. Confirmation ${jobApplication.confirmation}.`,
+  },
   {
     id: "shopping",
     prompt: "Find wireless headphones under $75.",

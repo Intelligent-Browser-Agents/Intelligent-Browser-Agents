@@ -1,10 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import DemoComposer from "./DemoComposer";
+import JobApplicationPreview from "./JobApplicationPreview";
 import { openingHours, products, scenarios } from "./scenarios";
 
 function SitePreview({ scenario, page, action }) {
   const targetClass = (name) => action?.target === name ? "demo-target" : undefined;
   const typingClass = (name) => action?.field === name ? " demo-typing" : "";
+
+  if (scenario.id === "job") {
+    return <JobApplicationPreview page={page} action={action} />;
+  }
 
   if (scenario.id === "shopping") {
     const results = page.filtered ? products.filter(({ price }) => price < 75) : products;
@@ -67,12 +72,13 @@ export default function ProductDemo() {
   const conversation = useRef(null);
   const action = selected.steps[step];
   const finished = step === selected.steps.length;
-  const running = Boolean(action);
+  const awaitingApproval = Boolean(action?.requiresApproval);
+  const running = Boolean(action) && !awaitingApproval;
   const started = step >= 0;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   useEffect(() => {
-    if (!action) return;
+    if (!action || action.requiresApproval) return;
     const length = action.value?.length || 0;
     const interval = length && !reducedMotion
       ? window.setInterval(() => setTyped((count) => Math.min(count + 1, length)), 43)
@@ -156,9 +162,9 @@ export default function ProductDemo() {
           </div>
         </section>
       </div>
-      <DemoComposer selected={selected} running={running} started={started} finished={finished}
+      <DemoComposer selected={selected} running={running} started={started} finished={finished} awaitingApproval={awaitingApproval}
         onSelect={(scenario) => { if (scenario !== selected) { setSelected(scenario); reset(); } }}
-        onRun={() => reset(0)} onReset={reset} />
+        onRun={() => reset(awaitingApproval ? step + 1 : 0)} onReset={reset} />
     </section>
   );
 }
